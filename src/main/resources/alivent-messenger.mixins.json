@@ -1,7 +1,7 @@
 {
 	"required": true,
 	"package": "net.a11v1r15.aliventmessenger.mixin",
-	"compatibilityLevel": "JAVA_21",
+	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"CreeperEntityMixin",
 		"EntityMixin",

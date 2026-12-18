@@ -1,39 +1,39 @@
 package net.a11v1r15.aliventmessenger.mixin;
 
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.mob.CreeperEntity;
-import net.minecraft.entity.mob.HostileEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.level.Level;
 
-@Mixin(CreeperEntity.class)
+@Mixin(Creeper.class)
 public abstract class CreeperEntityMixin
-		extends HostileEntity {
-	protected CreeperEntityMixin(EntityType<? extends HostileEntity> entityType, World world) {
-		super(entityType, world);
+		extends Monster {
+	protected CreeperEntityMixin(EntityType<? extends Monster> entityType, Level level) {
+		super(entityType, level);
 	}
 
-	@Inject(at = @At(value = "HEAD"), method = "explode()V")
+	@Inject(at = @At(value = "HEAD"), method = "explodeCreeper()V")
 	private void aliventMessenger$giveExplosionDamageToExplodingCreeper(CallbackInfo info) {
-		if (this.getEntityWorld() instanceof ServerWorld serverWorld) {
-			this.damage(serverWorld, this.getDamageSources().explosion(null, null), Float.MAX_VALUE);
+		if (this.level() instanceof ServerLevel serverLevel) {
+			this.hurtServer(serverLevel, this.damageSources().explosion(null, null), Float.MAX_VALUE);
 		}
 	}
 
 	@ModifyVariable(
-			method = "interactMob(Lnet/minecraft/entity/player/PlayerEntity;Lnet/minecraft/util/Hand;)Lnet/minecraft/util/ActionResult;",
+			method = "mobInteract(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;",
 			at = @At(value = "STORE"), ordinal = 0
 	)
-	private SoundEvent aliventMessenger$creeperAttackedByIgniter(SoundEvent sound, PlayerEntity player) {
-		this.setAttacker(player);
+	private SoundEvent aliventMessenger$creeperAttackedByIgniter(SoundEvent sound, Player player) {
+		this.setLastHurtByMob(player);
 		return sound;
 	}
 }

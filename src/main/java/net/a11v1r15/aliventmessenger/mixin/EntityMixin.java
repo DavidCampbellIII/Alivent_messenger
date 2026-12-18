@@ -9,64 +9,63 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 
 import net.a11v1r15.aliventmessenger.AliventMessengerConfig;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.LoreComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.server.command.CommandOutput;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Nameable;
-import net.minecraft.world.entity.EntityLike;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.component.ItemLore;
 
 @Mixin(Entity.class)
-public abstract class EntityMixin
-		implements Nameable,
-		EntityLike,
-		CommandOutput {
+public abstract class EntityMixin {
+	@Shadow
+	public abstract boolean hasCustomName();
+
+	@Shadow
+	public abstract Component getCustomName();
+
+	@Shadow
+	protected abstract Component getTypeName();
+
+	@Shadow
+	public abstract EntityType<?> getType();
+
 	@ModifyVariable(
-			method = "Lnet/minecraft/entity/Entity;dropStack(Lnet/minecraft/server/world/ServerWorld;Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/math/Vec3d;)Lnet/minecraft/entity/ItemEntity;",
+			method = "spawnAtLocation(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/entity/item/ItemEntity;",
 			at = @At(value = "STORE"), ordinal = 0
 	)
 	private ItemEntity aliventMessenger$giveLoreNameToDroppings(ItemEntity x) {
 		if (AliventMessengerConfig.loreDrops && this.hasCustomName()) {
-			LoreComponent lore = LoreComponent.DEFAULT;
-			lore = lore.with(Text.literal(this.getCustomName().getString()));
-			x.getStack().set(DataComponentTypes.LORE, lore);
+			ItemLore lore = ItemLore.EMPTY.withLineAdded(Component.literal(this.getCustomName().getString()));
+			x.getItem().set(DataComponents.LORE, lore);
 		}
 		return x;
 	}
 
-	@Shadow
-	abstract Text getDefaultName();
-
-	@Shadow
-	abstract EntityType<?> getType();
-
 	@ModifyVariable(
-			method = "getName()Lnet/minecraft/text/Text;",
+			method = "getName()Lnet/minecraft/network/chat/Component;",
 			at = @At(value = "STORE"), ordinal = 0
 	)
-	private Text aliventMessenger$giveColourAndSpeciesNameToEntityName(Text name) {
+	private Component aliventMessenger$giveColourAndSpeciesNameToEntityName(Component name) {
 		if (name != null) {
 			if (AliventMessengerConfig.speciesName)
-				name = Text.translatable("commands.list.nameAndId", name, this.getDefaultName());
+				name = Component.translatable("commands.list.nameAndId", name, this.getTypeName());
 			int[] colours = AliventColorUtil.VANILLA.get(this.getType());
-			if (colours != null && AliventMessengerConfig.nameColour)
-				((MutableText) name).styled(style -> style.withColor(colours[0]).withShadowColor(colours[1] + 0x3F000000));
+			if (colours != null && AliventMessengerConfig.nameColour && name instanceof MutableComponent mutableName)
+				mutableName.withStyle(style -> style.withColor(colours[0]).withShadowColor(colours[1] + 0x3F000000));
 		}
 		return name;
 	}
 
 	@ModifyExpressionValue(
-			method = "getName()Lnet/minecraft/text/Text;",
-			at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;getDefaultName()Lnet/minecraft/text/Text;")
+			method = "getName()Lnet/minecraft/network/chat/Component;",
+			at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getTypeName()Lnet/minecraft/network/chat/Component;")
 	)
-	private Text aliventMessenger$giveColourToEntityDefaultName(Text name) {
+	private Component aliventMessenger$giveColourToEntityDefaultName(Component name) {
 		int[] colours = AliventColorUtil.VANILLA.get(this.getType());
-		if (colours != null && AliventMessengerConfig.nameColour)
-			((MutableText) name).setStyle(name.getStyle().withColor(colours[0]).withShadowColor(colours[1] + 0x3F000000));
+		if (colours != null && AliventMessengerConfig.nameColour && name instanceof MutableComponent mutableName)
+			mutableName.setStyle(name.getStyle().withColor(colours[0]).withShadowColor(colours[1] + 0x3F000000));
 		return name;
 	}
 }

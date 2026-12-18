@@ -3,32 +3,31 @@ package net.a11v1r15.aliventmessenger.mixin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.mob.ZombieEntity;
-import net.minecraft.entity.mob.ZombieVillagerEntity;
-import net.minecraft.registry.Registries;
-import net.minecraft.text.Text;
-import net.minecraft.village.VillagerData;
-import net.minecraft.village.VillagerProfession;
-import net.minecraft.world.World;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.monster.zombie.ZombieVillager;
+import net.minecraft.world.entity.npc.villager.VillagerData;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.level.Level;
 
-@Mixin(ZombieVillagerEntity.class)
+@Mixin(ZombieVillager.class)
 public abstract class ZombieVillagerEntityMixin
-		extends ZombieEntity {
-	public ZombieVillagerEntityMixin(EntityType<? extends ZombieEntity> entityType, World world) {
-		super(entityType, world);
+		extends Zombie {
+	public ZombieVillagerEntityMixin(EntityType<? extends Zombie> entityType, Level level) {
+		super(entityType, level);
 	}
 
 	@Shadow
-	abstract VillagerData getVillagerData();
+	public abstract VillagerData getVillagerData();
 
 	@Override
-	protected Text getDefaultName() {
-		if (!this.getVillagerData().profession().equals(VillagerProfession.NONE)) {
-			Text profession = Text.translatable(this.getType().getTranslationKey().replace("zombie_", "") + "." + Registries.VILLAGER_PROFESSION.getId(this.getVillagerData().profession().value()).getPath());
-			Text specie = this.getType().getName();
-			return Text.translatable("commands.list.nameAndId", specie, profession);
+	protected Component getTypeName() {
+		if (!this.getVillagerData().profession().is(VillagerProfession.NONE)) {
+			Component profession = this.getVillagerData().profession().value().name();
+			Component specie = this.getType().getDescription();
+			return Component.translatable("commands.list.nameAndId", specie, profession);
 		}
-		return this.getType().getName();
+		return this.getType().getDescription();
 	}
 }
